@@ -1,15 +1,5 @@
 # 🎯 DeskFlow — MERN Helpdesk Management System
 
-> **Assessment Submission**
-> 
-> | Field | Value |
-> |-------|-------|
-> | **College Email ID** | arjitvarma231025@acropolis.in |
-> | **College Roll Number** | 0827IT231032 |
-> | **User ID** | arjit_varma_30112005 |
-
----
-
 ## 🔗 Live Links
 
 | Resource | URL |
