@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "DeskFlow API Tests",
+    "_postman_id": "deskflow-api-collection-v1",
+    "description": "Full test suite for DeskFlow Helpdesk API - validates all endpoints, status transitions, SLA fields, and error handling.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "ticketId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/",
+        "description": "Verify API is running"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('Has status ok', () => { const b = pm.response.json(); pm.expect(b.status).to.eql('ok'); });"
+      ] } }]
+    },
+    {
+      "name": "POST /tickets - Create Urgent Ticket",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/tickets",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"subject\":\"Server is down\",\"description\":\"Production server not responding\",\"customerEmail\":\"arjitvarma231025@acropolis.in\",\"priority\":\"urgent\"}"
+        }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 201', () => pm.response.to.have.status(201));",
+        "const b = pm.response.json();",
+        "pm.test('Has _id', () => pm.expect(b._id).to.be.a('string'));",
+        "pm.test('Status is open', () => pm.expect(b.status).to.eql('open'));",
+        "pm.test('ageMinutes is number', () => pm.expect(b.ageMinutes).to.be.a('number'));",
+        "pm.test('slaBreached is boolean', () => pm.expect(b.slaBreached).to.be.a('boolean'));",
+        "pm.collectionVariables.set('ticketId', b._id);"
+      ] } }]
+    },
+    {
+      "name": "POST /tickets - Missing Fields (expect 400)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/tickets",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"subject\":\"Missing email\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 400', () => pm.response.to.have.status(400));",
+        "pm.test('Has error field', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+      ] } }]
+    },
+    {
+      "name": "GET /tickets - All Tickets",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tickets",
+        "description": "Fetch all tickets with derived fields"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "const b = pm.response.json();",
+        "pm.test('Is array', () => pm.expect(b).to.be.an('array'));",
+        "if (b.length > 0) {",
+        "  pm.test('Each ticket has ageMinutes', () => b.forEach(t => pm.expect(t.ageMinutes).to.be.a('number')));",
+        "  pm.test('Each ticket has slaBreached', () => b.forEach(t => pm.expect(t.slaBreached).to.be.a('boolean')));",
+        "}"
+      ] } }]
+    },
+    {
+      "name": "GET /tickets?priority=urgent",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/tickets?priority=urgent", "host": ["{{baseUrl}}"], "path": ["tickets"], "query": [{ "key": "priority", "value": "urgent" }] }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('All urgent', () => pm.response.json().forEach(t => pm.expect(t.priority).to.eql('urgent')));"
+      ] } }]
+    },
+    {
+      "name": "GET /tickets?breached=true",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/tickets?breached=true", "host": ["{{baseUrl}}"], "path": ["tickets"], "query": [{ "key": "breached", "value": "true" }] }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('All breached', () => pm.response.json().forEach(t => pm.expect(t.slaBreached).to.be.true));"
+      ] } }]
+    },
+    {
+      "name": "PATCH /tickets/:id - open → in_progress (valid)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tickets/{{ticketId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"status\":\"in_progress\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('Status updated', () => pm.expect(pm.response.json().status).to.eql('in_progress'));"
+      ] } }]
+    },
+    {
+      "name": "PATCH /tickets/:id - open → resolved (SKIP - expect 400)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tickets/{{ticketId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"status\":\"resolved\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 400 - skip transition blocked', () => pm.response.to.have.status(400));",
+        "pm.test('Has error message', () => pm.expect(pm.response.json().error).to.include('Invalid transition'));"
+      ] } }]
+    },
+    {
+      "name": "PATCH /tickets/:id - in_progress → resolved (valid)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tickets/{{ticketId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"status\":\"resolved\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('Status is resolved', () => pm.expect(pm.response.json().status).to.eql('resolved'));",
+        "pm.test('resolvedAt set', () => pm.expect(pm.response.json().resolvedAt).to.not.be.null);"
+      ] } }]
+    },
+    {
+      "name": "PATCH /tickets/:id - resolved → in_progress (backward - valid)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tickets/{{ticketId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"status\":\"in_progress\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200 - one step back allowed', () => pm.response.to.have.status(200));",
+        "pm.test('Status is in_progress', () => pm.expect(pm.response.json().status).to.eql('in_progress'));",
+        "pm.test('resolvedAt cleared', () => pm.expect(pm.response.json().resolvedAt).to.be.null);"
+      ] } }]
+    },
+    {
+      "name": "PATCH /tickets/:id - resolved → open (2 steps back - expect 400)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/tickets/{{ticketId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"status\":\"open\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 400 - two steps back blocked', () => pm.response.to.have.status(400));"
+      ] } }]
+    },
+    {
+      "name": "GET /tickets/stats",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tickets/stats"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "const b = pm.response.json();",
+        "pm.test('Has byStatus', () => pm.expect(b.byStatus).to.be.an('object'));",
+        "pm.test('Has byPriority', () => pm.expect(b.byPriority).to.be.an('object'));",
+        "pm.test('Has totalSlaBreached', () => pm.expect(b.totalSlaBreached).to.be.a('number'));"
+      ] } }]
+    },
+    {
+      "name": "DELETE /tickets/:id",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/tickets/{{ticketId}}"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('Has message', () => pm.expect(pm.response.json().message).to.include('deleted'));"
+      ] } }]
+    }
+  ]
+}
