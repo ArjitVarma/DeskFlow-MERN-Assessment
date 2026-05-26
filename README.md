@@ -14,7 +14,7 @@
 
 | Resource | URL |
 |----------|-----|
-| 🌐 **Frontend (Netlify)** | *(See below after deployment)* |
+| 🌐 **Frontend (Netlify)** | https://deskflow-mern-assessment.netlify.app |
 | 📦 **Backend (Render)** | *(Configure manually — see instructions below)* |
 | 🐙 **GitHub Repo** | https://github.com/ArjitVarma/DeskFlow-MERN-Assessment |
 
