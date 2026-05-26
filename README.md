@@ -46,54 +46,17 @@ DeskFlow-MERN-Assessment/
 
 ## 🚀 Backend — Manual Render Deployment
 
-The backend is designed for deployment on [Render.com](https://render.com) as a **Web Service**.
-
-### Step-by-Step Render Deployment
-
-1. Go to [render.com](https://render.com) → **New** → **Web Service**
-2. Connect your GitHub repo: `ArjitVarma/DeskFlow-MERN-Assessment`
-3. Set the following:
-   - **Root Directory:** `backend`
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Environment:** `Node`
-
-4. Add **Environment Variables** in the Render dashboard:
-
-   | Key | Value |
-   |-----|-------|
-   | `MONGO_URI` | `mongodb+srv://<user>:<pass>@cluster.mongodb.net/deskflow?retryWrites=true&w=majority` |
-   | `PORT` | `10000` *(Render sets this automatically, but you can also leave it)* |
-
-5. Click **Deploy** — Render will install deps and start with `node index.js`
-
-> ⚠️ **IMPORTANT:** Never commit a real `.env` file. Use only `.env.example` as a template.
-
+The backend is designed on Render.
 ---
 
 ## 🌐 Frontend — Netlify Deployment
 
-The frontend is deployed on Netlify. To redeploy or configure:
-
-1. Go to [app.netlify.com](https://app.netlify.com)
-2. **Base directory:** `frontend`
-3. **Build command:** `npm run build`
-4. **Publish directory:** `frontend/dist`
-5. Add **Environment Variable:**
-   | Key | Value |
-   |-----|-------|
-   | `VITE_API_URL` | `https://your-render-backend-url.onrender.com` |
-
-The `frontend/public/_redirects` file ensures SPA routing works:
-```
-/* /index.html 200
-```
-
+The frontend is deployed on Netlify.
 ---
 
 ## 📡 API Reference
 
-**Base URL:** `http://localhost:5000` (local) or your Render URL (production)
+**Base URL:** https://deskflow-mern-assessment.onrender.com
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -175,31 +138,6 @@ Tests cover:
 - ✅ Derived fields (`ageMinutes`, `slaBreached`) present on all GET responses
 - ✅ Stats endpoint structure
 
----
-
-## 🛠️ Local Development
-
-### Backend
-```bash
-cd backend
-cp .env.example .env
-# Edit .env with your MONGO_URI
-npm install
-npm run dev   # nodemon
-# or
-npm start     # node index.js
-```
-
-### Frontend
-```bash
-cd frontend
-cp .env.example .env
-# Edit VITE_API_URL=http://localhost:5000
-npm install
-npm run dev   # Vite dev server on port 3000
-```
-
----
 
 ## ✨ Features
 
